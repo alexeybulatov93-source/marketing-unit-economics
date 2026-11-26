@@ -10,11 +10,14 @@ function loadSavedState(){
   return null;
 }
 const savedState=loadSavedState();
+const currentPeriod = `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}`;
 let directions = savedState ? savedState.directions : structuredClone(initialDirections);
 const $ = (s) => document.querySelector(s);
 const money = (v, digits=0) => Number.isFinite(v) ? new Intl.NumberFormat('ru-RU',{maximumFractionDigits:digits,minimumFractionDigits:digits}).format(v)+' ₽' : '–';
 const num = (v,d=1) => Number.isFinite(v) ? new Intl.NumberFormat('ru-RU',{maximumFractionDigits:d}).format(v) : '–';
 const safe = (v) => Number.isFinite(v) ? v : 0;
+const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+function getReportPeriod(){ const value=$('#reportPeriod')?.value || '2026-11'; const [year,month]=value.split('-').map(Number); return `${MONTHS_RU[(month||1)-1]} ${year||2026}`; }
 const esc = (s) => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function calculate(){
   const fixed= Math.max(0,Number($('#fixedCosts').value)||0), target=Math.max(0,Number($('#targetProfit').value)||0);
@@ -49,7 +52,7 @@ function renderRates(){
 }
 function render(){
   renderUnit();renderRates();
-  try { localStorage.setItem('marketing-unit-economics-v1',JSON.stringify({directions,fixedCosts:Number($('#fixedCosts').value)||0,targetProfit:Number($('#targetProfit').value)||0})); } catch(e) {}
+  try { localStorage.setItem('marketing-unit-economics-v1',JSON.stringify({directions,fixedCosts:Number($('#fixedCosts').value)||0,targetProfit:Number($('#targetProfit').value)||0,reportPeriod:$('#reportPeriod').value})); } catch(e) {}
 }
 function updateDirection(id,field,value){const d=directions.find(x=>x.id===id);if(!d)return;d[field]=field==='name'?value:(Number(value)||0);render();}
 $('#directionsTable').addEventListener('change',e=>{const input=e.target.closest('[data-field]');if(!input)return;const tr=input.closest('tr');updateDirection(tr.dataset.id,input.dataset.field,input.value);});
@@ -57,10 +60,12 @@ $('#directionsTable').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.targe
 $('#directionsTable').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;if(directions.length===1){toast('Нужно оставить хотя бы одно направление');return;}directions=directions.filter(d=>d.id!==b.dataset.remove);render();});
 $('#ratesContainer').addEventListener('change',e=>{const input=e.target.closest('[data-rate]');if(!input)return;const d=directions.find(x=>x.id===input.dataset.id);if(!d)return;d[input.dataset.rate]=Math.min(100,Math.max(0,Number(input.value)||0));renderRates();});
 $('#addDirectionBtn').addEventListener('click',()=>{directions.push({id:crypto.randomUUID(),name:'Новое направление',check:0,variable:0,sales:0,ltv:1,crTrafficLead:24,crLeadQualified:65,crQualifiedSale:45});render();const last=$('#directionsTable tbody tr:last-child input');last?.focus();last?.select();});
-if(savedState){$('#fixedCosts').value=savedState.fixedCosts ?? 300000;$('#targetProfit').value=savedState.targetProfit ?? 250000;}
+if(savedState){$('#fixedCosts').value=savedState.fixedCosts ?? 300000;$('#targetProfit').value=savedState.targetProfit ?? 250000;$('#reportPeriod').value=savedState.reportPeriod || currentPeriod;} else { $('#reportPeriod').value=currentPeriod; }
+$('#reportPeriod').addEventListener('input',()=>{ $('#footerPeriod').textContent=getReportPeriod(); render(); });
+$('#footerPeriod').textContent=getReportPeriod();
 $('#fixedCosts').addEventListener('input',render);$('#targetProfit').addEventListener('input',render);
 document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));$('#unitPanel').classList.toggle('active',btn.dataset.tab==='unit');$('#ratesPanel').classList.toggle('active',btn.dataset.tab==='rates');}));
-$('#resetBtn').addEventListener('click',()=>{directions=structuredClone(initialDirections).map(d=>({...d,id:crypto.randomUUID()}));$('#fixedCosts').value=300000;$('#targetProfit').value=250000;render();toast('Демо-данные восстановлены');});
+$('#resetBtn').addEventListener('click',()=>{directions=structuredClone(initialDirections).map(d=>({...d,id:crypto.randomUUID()}));$('#fixedCosts').value=300000;$('#targetProfit').value=250000;$('#reportPeriod').value=currentPeriod;$('#footerPeriod').textContent=getReportPeriod();render();toast('Демо-данные восстановлены');});
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300);}
 function pdf(){
  if(!window.pdfMake){toast('Для PDF нужен доступ к библиотеке pdfmake. Проверьте интернет-соединение.');return;}
@@ -70,7 +75,8 @@ function pdf(){
  const table=(headers,body,widths)=>({table:{headerRows:1,widths,body:[headers.map(x=>({text:x,style:'th'})),...body.map(row=>row.map(x=>({text:String(x),style:'td'})))]},layout:{hLineColor:'#e6e8f0',vLineColor:'#e6e8f0',fillColor:(i)=>i===0?'#303672':(i%2===0?'#f7f8fb':null)},margin:[0,0,0,12]});
  const content=[
   {text:'MARKETING ANALYTICS  /  ПЛАНОВАЯ МОДЕЛЬ',style:'eyebrow'},
-  head('Unit-экономика по направлениям','Бюджет маркетинга, постоянные расходы, целевая прибыль и целевые ставки'),
+  {columns:[{width:'*',text:'Алексей Булатов  ·  Автор и разработчик модели',style:'authorLine'},{width:'auto',text:getReportPeriod(),style:'periodLine'}],margin:[0,0,0,8]},
+  head('Планирование маркетингового бюджета','Экономика направлений, постоянные расходы, целевая прибыль и рекламные показатели'),
   {columns:[
    {width:'25%',stack:[{text:'ОБЩАЯ МП С LTV',style:'metricLabel'},{text:money(c.totalLTV),style:'metricValue'}]},
    {width:'25%',stack:[{text:'ПОСТОЯННЫЕ РАСХОДЫ',style:'metricLabel'},{text:money(c.fixed),style:'metricValue'}]},
@@ -93,10 +99,9 @@ function pdf(){
   table(['Направление','CPQL max','CPL max','CPC max','tCPQL','tCPL','tCPC','Конверсии Т→Л / Л→КЛ / КЛ→П'],c.rows.map(d=>{const r=rateData(d,c);return [d.name,money(r.cpqlMax,0),money(r.cplMax,0),money(r.cpcMax,0),r.tCPQL===null?'—':money(r.tCPQL,0),r.tCPL===null?'—':money(r.tCPL,0),r.tCPC===null?'—':money(r.tCPC,0),`${num(d.crTrafficLead)} / ${num(d.crLeadQualified)} / ${num(d.crQualifiedSale)}%`];}),[48,45,45,45,45,45,45,'*']),
   {text:'4. Плановая потребность и проверка бюджета',style:'h2'},
   table(['Направление','Нужно КЛ','Нужно лидов','Нужно кликов','Бюджет направления','Бюджет по проверке','Сходимость'],c.rows.map(d=>{const r=rateData(d,c);return [d.name,num(r.ql,1),num(r.leads,1),num(r.clicks,1),money(d.budget),money(r.checkBudget),money(r.convergence)];}),[45,38,38,38,55,55,48]),
-  {text:'Методология: бюджет на маркетинг = общая маржинальная прибыль с учётом LTV − постоянные расходы − целевая чистая прибыль. Бюджет каждого направления распределяется пропорционально его доле в общей МП с LTV. Прогнозные показатели не являются гарантией фактического результата.',style:'smallNote',margin:[0,5,0,0]}
- ];
- const docDefinition={pageSize:'A4',pageOrientation:'landscape',pageMargins:[28,30,28,32],content,defaultStyle:{font:'Roboto',fontSize:8,color:'#34384e'},styles:{eyebrow:{fontSize:7,bold:true,color:gold,characterSpacing:1.3,margin:[0,0,0,7]},title:{fontSize:21,bold:true,color:navy,margin:[0,0,0,4]},subtitle:{fontSize:9,color:muted},h2:{fontSize:11,bold:true,color:navy,margin:[0,7,0,7]},th:{fontSize:6.5,bold:true,color:'#ffffff',fillColor:navy,margin:[2,3,2,3]},td:{fontSize:6.5,color:'#34384e',margin:[2,3,2,3]},metricLabel:{fontSize:6.5,bold:true,color:muted,margin:[0,0,4,0]},metricValue:{fontSize:12,bold:true,color:navy},metricValueGreen:{fontSize:12,bold:true,color:'#16845c'},smallNote:{fontSize:7,color:muted,italics:true}},footer:(current,total)=>({columns:[{text:'MARKETING ANALYTICS  ·  Плановая модель',fontSize:7,color:'#999eae'},{text:`${current} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}],margin:[28,10,28,0]})};
- window.pdfMake.createPdf(docDefinition).download('marketing-unit-economics.pdf');toast('PDF сформирован');
+   ];
+ const docDefinition={pageSize:'A4',pageOrientation:'landscape',pageMargins:[28,30,28,32],content,defaultStyle:{font:'Roboto',fontSize:8,color:'#34384e'},styles:{eyebrow:{fontSize:7,bold:true,color:gold,characterSpacing:1.3,margin:[0,0,0,7]},authorLine:{fontSize:8,bold:true,color:navy},periodLine:{fontSize:8,bold:true,color:muted},title:{fontSize:21,bold:true,color:navy,margin:[0,0,0,4]},subtitle:{fontSize:9,color:muted},h2:{fontSize:11,bold:true,color:navy,margin:[0,7,0,7]},th:{fontSize:6.5,bold:true,color:'#ffffff',fillColor:navy,margin:[2,3,2,3]},td:{fontSize:6.5,color:'#34384e',margin:[2,3,2,3]},metricLabel:{fontSize:6.5,bold:true,color:muted,margin:[0,0,4,0]},metricValue:{fontSize:12,bold:true,color:navy},metricValueGreen:{fontSize:12,bold:true,color:'#16845c'},smallNote:{fontSize:7,color:muted,italics:true}},footer:(current,total)=>({columns:[{text:`Алексей Булатов  ·  Marketing Analytics  ·  ${getReportPeriod()}`,fontSize:7,color:'#999eae'},{text:`${current} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}],margin:[28,10,28,0]})};
+ window.pdfMake.createPdf(docDefinition).download(`marketing-analytics-${$('#reportPeriod').value || 'report'}.pdf`);toast('PDF сформирован');
 }
 $('#pdfBtn').addEventListener('click',pdf);
 render();

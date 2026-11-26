@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#303672" />
-  <title>Marketing Unit Economics</title>
+  <title>Marketing Analytics | Алексей Булатов</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,23 +13,23 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand"><div class="brand-mark">M</div><div><div class="brand-name">MARKETING ANALYTICS</div><div class="brand-sub">Unit economics workspace</div></div></div>
+      <div class="brand"><div class="brand-mark">M</div><div><div class="brand-name">MARKETING ANALYTICS</div><div class="brand-sub">Автор и разработчик модели: Алексей Булатов</div></div></div>
       <div class="top-actions"><span class="local-status"><i></i> Локальный расчёт</span><button class="btn btn-light" id="resetBtn">Сбросить демо</button><button class="btn btn-primary" id="pdfBtn">Скачать PDF <span>↗</span></button></div>
     </header>
 
     <main>
       <section class="intro">
         <div><div class="eyebrow">АНАЛИТИЧЕСКАЯ СИСТЕМА · МАРКЕТИНГ</div><h1>Unit-экономика<br><em>по направлениям</em></h1><p>Распределение маркетингового бюджета, учёт постоянных расходов и целевой прибыли, расчёт целевых ставок.</p></div>
-        <div class="intro-side"><div class="side-label">ТЕКУЩАЯ МОДЕЛЬ</div><strong>Плановая экономика</strong><span>Данные пересчитываются автоматически</span></div>
+        <div class="intro-side"><div class="side-label">ОТЧЁТНЫЙ ПЕРИОД</div><label class="period-field"><span>Месяц и год</span><input id="reportPeriod" type="month" value="" aria-label="Отчётный месяц и год"></label><div class="author-credit">Модель разработана<br><strong>Алексеем Булатовым</strong></div></div>
       </section>
 
-      <nav class="tabs" aria-label="Калькуляторы">
-        <button class="tab active" data-tab="unit"><span class="tab-no">02</span><span><b>Unit-экономика</b><small>Бюджет по направлениям</small></span></button>
-        <button class="tab" data-tab="rates"><span class="tab-no">2.1</span><span><b>Целевые ставки</b><small>CPQL · CPL · CPC</small></span></button>
+      <nav class="tabs" aria-label="Разделы модели">
+        <button class="tab active" data-tab="unit"><span class="tab-no">01</span><span><b>Планирование бюджета</b><small>Экономика направлений</small></span></button>
+        <button class="tab" data-tab="rates"><span class="tab-no">02</span><span><b>Рекламные показатели</b><small>Целевые ставки и воронка</small></span></button>
       </nav>
 
       <section id="unitPanel" class="panel active">
-        <div class="section-heading"><div><div class="eyebrow">КАЛЬКУЛЯТОР №2</div><h2>Бюджет на маркетинг</h2><p>Добавляйте, удаляйте и переименовывайте направления. Все связанные показатели обновятся автоматически.</p></div><button class="btn btn-outline" id="addDirectionBtn">＋ Добавить направление</button></div>
+        <div class="section-heading"><div><div class="eyebrow">ФИНАНСОВАЯ МОДЕЛЬ</div><h2>Планирование маркетингового бюджета</h2><p>Добавляйте, удаляйте и переименовывайте направления. Все связанные показатели обновятся автоматически.</p></div><button class="btn btn-outline" id="addDirectionBtn">＋ Добавить направление</button></div>
         <div class="summary-grid" id="summaryCards"></div>
         <div class="card table-card">
           <div class="card-head"><div><h3>1. Маржинальная прибыль по направлениям</h3><p>Состав портфеля и распределение маркетингового бюджета</p></div><span class="tag">РЕДАКТИРУЕМЫЕ ДАННЫЕ</span></div>
@@ -47,17 +47,16 @@
             <div class="result-stack" id="economicsResults"></div>
           </div>
         </div>
-        <div class="note-strip"><span class="note-icon">i</span><span>Модель сохраняет логику исходного Excel: доля маркетинга рассчитывается от общей маржинальной прибыли с учётом LTV. Если постоянные расходы и целевая прибыль превышают общую МП, система покажет отрицательный остаток как дефицит, а не скроет его.</span></div>
-      </section>
+        </section>
 
       <section id="ratesPanel" class="panel">
-        <div class="section-heading"><div><div class="eyebrow">КАЛЬКУЛЯТОР №2.1</div><h2>Расчёт целевых ставок</h2><p>Расчёт по каждому направлению на основе бюджета, плановых продаж и конверсий.</p></div><span class="sync-label"><i></i> Связан с калькулятором №2</span></div>
+        <div class="section-heading"><div><div class="eyebrow">МЕДИАПЛАНИРОВАНИЕ</div><h2>Целевые рекламные показатели</h2><p>Расчёт по каждому направлению на основе бюджета, плановых продаж и конверсий.</p></div><span class="sync-label"><i></i> Связано с плановой моделью</span></div>
         <div class="summary-grid" id="ratesSummary"></div>
         <div id="ratesContainer" class="rates-list"></div>
         <div class="note-strip"><span class="note-icon">i</span><span>Потолки CPQL / CPL / CPC показывают предельную стоимость по маржинальной прибыли до учёта постоянных расходов и целевой прибыли. Целевые ставки учитывают долю маркетинга, оставшуюся после этих обязательств. Конверсии можно задавать отдельно для каждого направления.</span></div>
       </section>
 
-      <footer><span>MARKETING ANALYTICS · WORKING MODEL</span><span>Все расчёты выполняются в браузере. Данные не отправляются на сервер.</span></footer>
+      <footer><span>MARKETING ANALYTICS · АЛЕКСЕЙ БУЛАТОВ</span><span>Плановая финансовая модель · <span id="footerPeriod">Ноябрь 2026</span></span></footer>
     </main>
   </div>
   <div id="toast" class="toast" role="status"></div>
