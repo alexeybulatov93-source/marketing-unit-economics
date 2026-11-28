@@ -24,8 +24,9 @@ function calculate(){
   const rows=directions.map(d=>{const mp=d.check-d.variable, margin=d.check?mp/d.check*100:0, total=mp*d.sales, ltvTotal=total*d.ltv;return {...d,mp,margin,total,ltvTotal};});
   const totalMP=rows.reduce((s,d)=>s+d.total,0), totalLTV=rows.reduce((s,d)=>s+d.ltvTotal,0);
   const businessShare=totalLTV?(fixed+target)/totalLTV*100:0, marketingShare=100-businessShare, marketingBudget=totalLTV-fixed-target;
+  const romi=marketingBudget>0?((totalLTV-marketingBudget)/marketingBudget)*100:null;
   rows.forEach(d=>{d.share=totalLTV?d.ltvTotal/totalLTV*100:0;d.budget=marketingBudget*d.share/100;d.directionMarketingShare=d.ltvTotal?d.budget/d.ltvTotal*100:0;});
-  return {rows,fixed,target,totalMP,totalLTV,businessShare,marketingShare,marketingBudget};
+  return {rows,fixed,target,totalMP,totalLTV,businessShare,marketingShare,marketingBudget,romi};
 }
 function metric(label,value,foot,highlight=false){return `<div class="metric-card ${highlight?'highlight':''}"><div class="metric-label">${label}</div><div class="metric-value">${value}</div><div class="metric-foot">${foot||''}</div></div>`;}
 function renderUnit(){
@@ -34,7 +35,7 @@ function renderUnit(){
  $('#directionCount').textContent=`${directions.length} направлений`;
  $('#directionsTable tbody').innerHTML=c.rows.map(d=>`<tr data-id="${d.id}"><td><input class="name-input" data-field="name" value="${esc(d.name)}" aria-label="Название направления"></td><td><input data-field="check" type="number" min="0" step="1000" value="${d.check}"></td><td><input data-field="variable" type="number" min="0" step="1000" value="${d.variable}"></td><td class="calc ${d.mp>=0?'positive':''}">${money(d.mp)}</td><td class="calc">${num(d.margin)}%</td><td><input data-field="sales" type="number" min="0" step="1" value="${d.sales}"></td><td><input data-field="ltv" type="number" min="0" step="0.1" value="${d.ltv}"></td><td class="calc">${money(d.total)}</td><td class="calc">${money(d.ltvTotal)}</td><td class="calc">${num(d.share)}%</td><td class="calc">${money(d.budget)}</td><td><button class="remove-row" data-remove="${d.id}" title="Удалить направление">×</button></td></tr>`).join('');
  const deficit=c.marketingBudget<0;
- $('#economicsResults').innerHTML=`<div class="result-line"><span>Общая маржинальная прибыль с учётом LTV</span><strong>${money(c.totalLTV)}</strong></div><div class="result-line"><span>Постоянные расходы</span><strong>− ${money(c.fixed)}</strong></div><div class="result-line"><span>Целевая чистая прибыль</span><strong>− ${money(c.target)}</strong></div><div class="result-line total"><span>Доля бизнеса</span><strong>${num(c.businessShare)}%</strong></div><div class="result-line"><span>Доля маркетинга</span><strong>${num(c.marketingShare)}%</strong></div><div class="result-line ${deficit?'negative':'net'}"><span>${deficit?'Дефицит после обязательств':'Чистый бюджет на маркетинг'}</span><strong>${money(c.marketingBudget)}</strong></div>`;
+ $('#economicsResults').innerHTML=`<div class="result-line"><span>Общая маржинальная прибыль с учётом LTV</span><strong>${money(c.totalLTV)}</strong></div><div class="result-line"><span>Постоянные расходы</span><strong>− ${money(c.fixed)}</strong></div><div class="result-line"><span>Целевая чистая прибыль</span><strong>− ${money(c.target)}</strong></div><div class="result-line total"><span>Доля бизнеса</span><strong>${num(c.businessShare)}%</strong></div><div class="result-line"><span>Доля маркетинга</span><strong>${num(c.marketingShare)}%</strong></div><div class="result-line ${deficit?'negative':'net'}"><span>${deficit?'Дефицит после обязательств':'Чистый бюджет на маркетинг'}</span><strong>${money(c.marketingBudget)}</strong></div><div class="result-line"><span>ROMI по маржинальной прибыли</span><strong>${c.romi===null?'—':num(c.romi,1)+'%'}</strong></div>`;
 }
 function rateData(d,c){
  const mpDeal=(d.check-d.variable)*d.ltv, cpqlMax=mpDeal*d.crQualifiedSale/100, cplMax=cpqlMax*d.crLeadQualified/100, cpcMax=cplMax*d.crTrafficLead/100;
@@ -75,8 +76,8 @@ function pdf(){
  const table=(headers,body,widths)=>({table:{headerRows:1,widths,body:[headers.map(x=>({text:x,style:'th'})),...body.map(row=>row.map(x=>({text:String(x),style:'td'})))]},layout:{hLineColor:'#e6e8f0',vLineColor:'#e6e8f0',fillColor:(i)=>i===0?'#303672':(i%2===0?'#f7f8fb':null)},margin:[0,0,0,12]});
  const content=[
   {text:'MARKETING ANALYTICS  /  ПЛАНОВАЯ МОДЕЛЬ',style:'eyebrow'},
-  {columns:[{width:'*',text:'Алексей Булатов  ·  Автор и разработчик модели',style:'authorLine'},{width:'auto',text:getReportPeriod(),style:'periodLine'}],margin:[0,0,0,8]},
-  head('Планирование маркетингового бюджета','Экономика направлений, постоянные расходы, целевая прибыль и рекламные показатели'),
+  {text:getReportPeriod(),style:'periodLine',alignment:'right',margin:[0,0,0,8]},
+  head('Маркетинговая аналитика','Экономика направлений, постоянные расходы, целевая прибыль и рекламные показатели'),
   {columns:[
    {width:'25%',stack:[{text:'ОБЩАЯ МП С LTV',style:'metricLabel'},{text:money(c.totalLTV),style:'metricValue'}]},
    {width:'25%',stack:[{text:'ПОСТОЯННЫЕ РАСХОДЫ',style:'metricLabel'},{text:money(c.fixed),style:'metricValue'}]},
@@ -85,22 +86,23 @@ function pdf(){
   ],columnGap:10,margin:[0,0,0,16]},
   {text:'1. Маржинальная прибыль и распределение бюджета',style:'h2'},
   table(['Направление','Средний чек','Переменные','МП / сделка','Маржа','Продажи','LTV','Общая МП','МП с LTV','Доля','Бюджет'],c.rows.map(d=>[d.name,money(d.check),money(d.variable),money(d.mp),num(d.margin)+'%',num(d.sales),num(d.ltv),money(d.total),money(d.ltvTotal),num(d.share)+'%',money(d.budget)]),[55,48,48,48,34,32,25,48,48,30,48]),
-  {text:'2. Маржа бизнеса и чистый бюджет',style:'h2'},
-  table(['Показатель','Значение','Пояснение'],[
-   ['Общая маржинальная прибыль с LTV',money(c.totalLTV),'Сумма по всем направлениям'],
-   ['Постоянные расходы',money(c.fixed),'Покрываются до формирования бюджета маркетинга'],
-   ['Целевая чистая прибыль',money(c.target),'Резервируемая прибыль'],
-   ['Доля бизнеса',num(c.businessShare)+'%','Постоянные расходы + целевая прибыль / общая МП с LTV'],
-   ['Доля маркетинга',num(c.marketingShare)+'%','Остаток маржинальной прибыли'],
-   ['Чистый бюджет на маркетинг',money(c.marketingBudget),'Общая МП с LTV минус постоянные расходы и целевая прибыль']
-  ],[75,42,'*']),
+  {text:'2. Финансовая структура бюджета',style:'h2'},
+  table(['Показатель','Значение'],[
+   ['Общая маржинальная прибыль с LTV',money(c.totalLTV)],
+   ['Постоянные расходы',money(c.fixed)],
+   ['Целевая чистая прибыль',money(c.target)],
+   ['Доля бизнеса',num(c.businessShare)+'%'],
+   ['Доля маркетинга',num(c.marketingShare)+'%'],
+   ['Чистый бюджет на маркетинг',money(c.marketingBudget)],
+   ['ROMI по маржинальной прибыли',c.romi===null?'—':num(c.romi,1)+'%']
+  ],[100,'*']),
   {text:'3. Целевые ставки по направлениям',style:'h2',pageBreak:'before'},
   {text:'Потолки рассчитываются по маржинальной прибыли с учётом конверсий. Целевые ставки учитывают долю маркетинга после покрытия постоянных расходов и целевой прибыли.',style:'smallNote',margin:[0,0,0,9]},
-  table(['Направление','CPQL max','CPL max','CPC max','tCPQL','tCPL','tCPC','Конверсии Т→Л / Л→КЛ / КЛ→П'],c.rows.map(d=>{const r=rateData(d,c);return [d.name,money(r.cpqlMax,0),money(r.cplMax,0),money(r.cpcMax,0),r.tCPQL===null?'—':money(r.tCPQL,0),r.tCPL===null?'—':money(r.tCPL,0),r.tCPC===null?'—':money(r.tCPC,0),`${num(d.crTrafficLead)} / ${num(d.crLeadQualified)} / ${num(d.crQualifiedSale)}%`];}),[48,45,45,45,45,45,45,'*']),
+  table(['Направление','CPQL max','CPL max','CPC max','tCPQL','tCPL','tCPC','Конверсии: трафик-лид / лид-КЛ / КЛ-продажа'],c.rows.map(d=>{const r=rateData(d,c);return [d.name,money(r.cpqlMax,0),money(r.cplMax,0),money(r.cpcMax,0),r.tCPQL===null?'—':money(r.tCPQL,0),r.tCPL===null?'—':money(r.tCPL,0),r.tCPC===null?'—':money(r.tCPC,0),`${num(d.crTrafficLead)}% / ${num(d.crLeadQualified)}% / ${num(d.crQualifiedSale)}%`];}),[48,45,45,45,45,45,45,'*']),
   {text:'4. Плановая потребность и проверка бюджета',style:'h2'},
   table(['Направление','Нужно КЛ','Нужно лидов','Нужно кликов','Бюджет направления','Бюджет по проверке','Сходимость'],c.rows.map(d=>{const r=rateData(d,c);return [d.name,num(r.ql,1),num(r.leads,1),num(r.clicks,1),money(d.budget),money(r.checkBudget),money(r.convergence)];}),[45,38,38,38,55,55,48]),
    ];
- const docDefinition={pageSize:'A4',pageOrientation:'landscape',pageMargins:[28,30,28,32],content,defaultStyle:{font:'Roboto',fontSize:8,color:'#34384e'},styles:{eyebrow:{fontSize:7,bold:true,color:gold,characterSpacing:1.3,margin:[0,0,0,7]},authorLine:{fontSize:8,bold:true,color:navy},periodLine:{fontSize:8,bold:true,color:muted},title:{fontSize:21,bold:true,color:navy,margin:[0,0,0,4]},subtitle:{fontSize:9,color:muted},h2:{fontSize:11,bold:true,color:navy,margin:[0,7,0,7]},th:{fontSize:6.5,bold:true,color:'#ffffff',fillColor:navy,margin:[2,3,2,3]},td:{fontSize:6.5,color:'#34384e',margin:[2,3,2,3]},metricLabel:{fontSize:6.5,bold:true,color:muted,margin:[0,0,4,0]},metricValue:{fontSize:12,bold:true,color:navy},metricValueGreen:{fontSize:12,bold:true,color:'#16845c'},smallNote:{fontSize:7,color:muted,italics:true}},footer:(current,total)=>({columns:[{text:`Алексей Булатов  ·  Marketing Analytics  ·  ${getReportPeriod()}`,fontSize:7,color:'#999eae'},{text:`${current} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}],margin:[28,10,28,0]})};
+ const docDefinition={pageSize:'A4',pageOrientation:'landscape',pageMargins:[28,30,28,32],content,defaultStyle:{font:'Roboto',fontSize:8,color:'#34384e'},styles:{eyebrow:{fontSize:7,bold:true,color:gold,characterSpacing:1.3,margin:[0,0,0,7]},authorLine:{fontSize:8,bold:true,color:navy},periodLine:{fontSize:8,bold:true,color:muted},title:{fontSize:21,bold:true,color:navy,margin:[0,0,0,4]},subtitle:{fontSize:9,color:muted},h2:{fontSize:11,bold:true,color:navy,margin:[0,7,0,7]},th:{fontSize:6.5,bold:true,color:'#ffffff',fillColor:navy,margin:[2,3,2,3]},td:{fontSize:6.5,color:'#34384e',margin:[2,3,2,3]},metricLabel:{fontSize:6.5,bold:true,color:muted,margin:[0,0,4,0]},metricValue:{fontSize:12,bold:true,color:navy},metricValueGreen:{fontSize:12,bold:true,color:'#16845c'},smallNote:{fontSize:7,color:muted,italics:true}},footer:(current,total)=>({columns:[{text:`MARKETING ANALYTICS  ·  АЛЕКСЕЙ БУЛАТОВ  ·  ${getReportPeriod()}`,fontSize:7,color:'#999eae'},{text:`${current} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}],margin:[28,10,28,0]})};
  window.pdfMake.createPdf(docDefinition).download(`marketing-analytics-${$('#reportPeriod').value || 'report'}.pdf`);toast('PDF сформирован');
 }
 $('#pdfBtn').addEventListener('click',pdf);
