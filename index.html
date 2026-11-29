@@ -26,9 +26,9 @@
       <nav class="tabs" aria-label="Разделы модели">
         <button class="tab" data-tab="sales"><span class="tab-no">01</span><span><b>План продаж</b><small>Целевая прибыль</small></span></button>
         <button class="tab active" data-tab="unit"><span class="tab-no">02</span><span><b>Планирование бюджета</b><small>Экономика направлений</small></span></button>
-        <button class="tab" data-tab="rates"><span class="tab-no">03</span><span><b>Рекламные показатели</b><small>Целевые ставки и воронка</small></span></button>
-        <button class="tab event-tab" data-tab="event"><span class="tab-no">04</span><span><b>Собственное мероприятие</b><small>Рентабельность и маркетинг</small></span></button>
-        <button class="tab event-tab" data-tab="b2b"><span class="tab-no">05</span><span><b>B2B-мероприятие</b><small>Окупаемость привлечения</small></span></button>
+        <button class="tab" data-tab="rates"><span class="tab-no">2.1</span><span><b>Рекламные показатели</b><small>Целевые ставки и воронка</small></span></button>
+        <button class="tab event-tab" data-tab="event"><span class="tab-no">03</span><span><b>Собственное мероприятие</b><small>Рентабельность и маркетинг</small></span></button>
+        <button class="tab event-tab" data-tab="b2b"><span class="tab-no">04</span><span><b>B2B-мероприятие</b><small>Окупаемость привлечения</small></span></button>
       </nav>
 
       <section id="salesPanel" class="panel">
@@ -44,8 +44,8 @@
         </div>
         <div class="card table-card">
           <div class="card-head"><div><h3>2. Средняя маржинальная прибыль</h3><p>Среднее арифметическое МП со сделки по выбранным направлениям</p></div><span class="tag">РЕДАКТИРУЕМЫЕ ДАННЫЕ</span></div>
-          <div class="table-wrap"><table id="salesTable"><thead><tr><th>Направление</th><th>Средний чек, ₽</th><th>Переменные расходы / себестоимость, ₽</th><th>МП со сделки, ₽</th></tr></thead><tbody></tbody></table></div>
-          <div class="table-foot"><span>Средняя МП рассчитывается как простое среднее по направлениям.</span><b id="salesAverage">–</b></div>
+          <div class="table-wrap"><table id="salesTable"><thead><tr><th>Направление</th><th>Средний чек, ₽</th><th>Переменные расходы / себестоимость, ₽</th><th>МП со сделки, ₽</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="table-foot"><span>Средняя МП рассчитывается как простое среднее по направлениям.</span><b id="salesAverage">–</b></div><div class="dynamic-actions"><button class="btn btn-outline" id="addSalesRow">＋ Добавить направление</button></div>
         </div>
       </section>
 
@@ -82,11 +82,11 @@
         <div class="summary-grid" id="eventSummary"></div>
         <div class="card table-card">
           <div class="card-head"><div><h3>1. Прямые затраты</h3><p>Постоянные расходы на проведение мероприятия</p></div><span class="tag tag-event">EVENT</span></div>
-          <div class="table-wrap"><table id="eventCostsTable"><thead><tr><th>Статья расхода</th><th>Сумма, ₽</th></tr></thead><tbody></tbody></table></div>
+          <div class="table-wrap"><table id="eventCostsTable"><thead><tr><th>Статья расхода</th><th>Сумма, ₽</th><th></th></tr></thead><tbody></tbody></table></div><div class="dynamic-actions"><button class="btn btn-outline" id="addEventCost">＋ Добавить статью расхода</button></div>
         </div>
         <div class="card table-card">
           <div class="card-head"><div><h3>2. Пакеты участия и выручка</h3><p>План продаж, стоимость участия и переменные расходы на пакет</p></div><span class="tag tag-event">EVENT</span></div>
-          <div class="table-wrap"><table id="eventPackagesTable"><thead><tr><th>Название пакета</th><th>Стоимость, ₽</th><th>План, шт.</th><th>Выручка, ₽</th><th>Переменные расходы на пакет, ₽</th><th>Маржинальность</th></tr></thead><tbody></tbody></table></div>
+          <div class="table-wrap"><table id="eventPackagesTable"><thead><tr><th>Название пакета</th><th>Стоимость, ₽</th><th>План, шт.</th><th>Выручка, ₽</th><th>Переменные расходы на пакет, ₽</th><th>Маржинальность</th><th></th></tr></thead><tbody></tbody></table></div><div class="dynamic-actions"><button class="btn btn-outline" id="addEventPackage">＋ Добавить пакет</button></div>
         </div>
         <div class="card">
           <div class="card-head"><div><h3>3. Прогнозный расчёт</h3><p>Целевая прибыль, допустимый маркетинговый бюджет и фактический результат</p></div></div>
@@ -103,7 +103,7 @@
         <div class="summary-grid" id="b2bSummary"></div>
         <div class="card table-card">
           <div class="card-head"><div><h3>1. Затраты на мероприятие</h3><p>Прямые расходы на организацию</p></div><span class="tag tag-event">EVENT</span></div>
-          <div class="table-wrap"><table id="b2bCostsTable"><thead><tr><th>Статья расхода</th><th>Сумма, ₽</th></tr></thead><tbody></tbody></table></div>
+          <div class="table-wrap"><table id="b2bCostsTable"><thead><tr><th>Статья расхода</th><th>Сумма, ₽</th><th></th></tr></thead><tbody></tbody></table></div><div class="dynamic-actions"><button class="btn btn-outline" id="addB2BCost">＋ Добавить статью расхода</button></div>
         </div>
         <div class="card">
           <div class="card-head"><div><h3>2. Воронка мероприятия</h3><p>От приглашённых агентов до активных партнёров</p></div><span class="tag tag-event">EVENT</span></div>

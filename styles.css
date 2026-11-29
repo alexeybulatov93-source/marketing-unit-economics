@@ -31,3 +31,5 @@ footer{letter-spacing:.35px}
 #eventPanel .result-line.total,#b2bPanel .result-line.total{border-top:1px solid #e9e1d8}
 #eventPanel .result-line.total strong,#b2bPanel .result-line.total strong{color:#8b6846}
 @media(max-width:760px){.form-grid{grid-template-columns:1fr}.tab{flex-basis:100%}}
+
+.dynamic-actions{display:flex;justify-content:flex-end;padding:12px 20px 16px;border-top:1px solid var(--line)}.dynamic-actions .btn{font-size:10px;padding:9px 13px}.remove-row:hover{background:#ffe2e2}.tab-no{min-width:36px;padding:0 5px}.tab:nth-child(3) .tab-no{font-size:9px}
