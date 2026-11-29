@@ -15,3 +15,19 @@
 footer{letter-spacing:.35px}
 @media(max-width:900px){.intro-side{min-width:210px}}
 @media(max-width:560px){.intro-side{display:block;min-width:0;width:100%;margin-top:15px}.intro{display:block}.period-field input{max-width:220px}}
+
+/* Additional financial and event modules */
+.tabs{flex-wrap:wrap;gap:8px}
+.tab{flex:1 1 190px;min-width:170px}
+.tab.event-tab .tab-no{background:#f1e7dc;color:#98734e}
+.tab.event-tab.active{border-bottom-color:#b2906a;color:#765637}
+.tab.event-tab.active .tab-no{background:#b2906a;color:#fff}
+.event-eyebrow{color:#b2906a!important}
+.tag-event{background:#f5eee7;color:#98734e}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#salesPanel .table-wrap input,#eventPanel .table-wrap input,#b2bPanel .table-wrap input{width:100%;min-width:100px}
+#eventPanel .card,#b2bPanel .card,#salesPanel .card{margin-bottom:18px}
+#eventPanel .card-head .tag,#b2bPanel .card-head .tag{background:#f5eee7;color:#98734e}
+#eventPanel .result-line.total,#b2bPanel .result-line.total{border-top:1px solid #e9e1d8}
+#eventPanel .result-line.total strong,#b2bPanel .result-line.total strong{color:#8b6846}
+@media(max-width:760px){.form-grid{grid-template-columns:1fr}.tab{flex-basis:100%}}

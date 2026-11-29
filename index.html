@@ -13,20 +13,41 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand"><div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div><div><div class="brand-name">MARKETING ANALYTICS</div><div class="brand-sub">Инструменты для маркетинговых решений</div></div></div>
+      <div class="brand"><div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div><div><div class="brand-name">MARKETING ANALYTICS</div></div></div>
       <div class="top-actions"><span class="local-status"><i></i> Автосохранение включено</span><button class="btn btn-light" id="resetBtn">Сбросить демо</button><button class="btn btn-primary" id="pdfBtn">Скачать PDF</button></div>
     </header>
 
     <main>
       <section class="intro">
-        <div><div class="eyebrow">MARKETING ANALYTICS · ИНСТРУМЕНТЫ ДЛЯ РЕШЕНИЙ</div><h1>Маркетинговая<br><em>аналитика</em></h1><p>Инструменты для планирования бюджета, оценки экономики направлений и управления рекламной эффективностью.</p></div>
+        <div><h1>Маркетинговая<br><em>аналитика</em></h1><p>Инструменты для планирования бюджета, оценки экономики направлений и управления рекламной эффективностью.</p></div>
         <div class="intro-side"><div class="side-label">ОТЧЁТНЫЙ ПЕРИОД</div><label class="period-field"><span>Месяц и год</span><input id="reportPeriod" type="month" value="" aria-label="Отчётный месяц и год"></label></div>
       </section>
 
       <nav class="tabs" aria-label="Разделы модели">
-        <button class="tab active" data-tab="unit"><span class="tab-no">01</span><span><b>Планирование бюджета</b><small>Экономика направлений</small></span></button>
-        <button class="tab" data-tab="rates"><span class="tab-no">02</span><span><b>Рекламные показатели</b><small>Целевые ставки и воронка</small></span></button>
+        <button class="tab" data-tab="sales"><span class="tab-no">01</span><span><b>План продаж</b><small>Целевая прибыль</small></span></button>
+        <button class="tab active" data-tab="unit"><span class="tab-no">02</span><span><b>Планирование бюджета</b><small>Экономика направлений</small></span></button>
+        <button class="tab" data-tab="rates"><span class="tab-no">03</span><span><b>Рекламные показатели</b><small>Целевые ставки и воронка</small></span></button>
+        <button class="tab event-tab" data-tab="event"><span class="tab-no">04</span><span><b>Собственное мероприятие</b><small>Рентабельность и маркетинг</small></span></button>
+        <button class="tab event-tab" data-tab="b2b"><span class="tab-no">05</span><span><b>B2B-мероприятие</b><small>Окупаемость привлечения</small></span></button>
       </nav>
+
+      <section id="salesPanel" class="panel">
+        <div class="section-heading"><div><div class="eyebrow">ФИНАНСОВАЯ МОДЕЛЬ</div><h2>План продаж для достижения целевой прибыли</h2><p>Расчёт необходимого количества продаж на основе средней маржинальной прибыли по направлениям.</p></div></div>
+        <div class="summary-grid" id="salesSummary"></div>
+        <div class="card">
+          <div class="card-head"><div><h3>1. Исходные данные и итоговый расчёт</h3><p>Постоянные расходы и целевая прибыль за отчётный период</p></div><span class="tag">РЕДАКТИРУЕМЫЕ ДАННЫЕ</span></div>
+          <div class="form-grid" style="padding:20px">
+            <label class="field"><span>Постоянные расходы, ₽</span><input id="salesFixed" type="number" min="0" step="1000" value="55000"></label>
+            <label class="field"><span>Целевая прибыль, ₽</span><input id="salesTarget" type="number" min="0" step="1000" value="900000"></label>
+          </div>
+          <div id="salesResults" class="result-stack" style="padding:0 20px 20px"></div>
+        </div>
+        <div class="card table-card">
+          <div class="card-head"><div><h3>2. Средняя маржинальная прибыль</h3><p>Среднее арифметическое МП со сделки по выбранным направлениям</p></div><span class="tag">РЕДАКТИРУЕМЫЕ ДАННЫЕ</span></div>
+          <div class="table-wrap"><table id="salesTable"><thead><tr><th>Направление</th><th>Средний чек, ₽</th><th>Переменные расходы / себестоимость, ₽</th><th>МП со сделки, ₽</th></tr></thead><tbody></tbody></table></div>
+          <div class="table-foot"><span>Средняя МП рассчитывается как простое среднее по направлениям.</span><b id="salesAverage">–</b></div>
+        </div>
+      </section>
 
       <section id="unitPanel" class="panel active">
         <div class="section-heading"><div><div class="eyebrow">ФИНАНСОВАЯ МОДЕЛЬ</div><h2>Планирование маркетингового бюджета</h2><p>Добавляйте, удаляйте и переименовывайте направления. Все связанные показатели обновятся автоматически.</p></div><button class="btn btn-outline" id="addDirectionBtn">＋ Добавить направление</button></div>
@@ -54,6 +75,55 @@
         <div class="summary-grid" id="ratesSummary"></div>
         <div id="ratesContainer" class="rates-list"></div>
         <div class="note-strip"><span class="note-icon">i</span><span>Потолки CPQL / CPL / CPC показывают предельную стоимость по маржинальной прибыли до учёта постоянных расходов и целевой прибыли. Целевые ставки учитывают долю маркетинга, оставшуюся после этих обязательств. Конверсии можно задавать отдельно для каждого направления.</span></div>
+      </section>
+
+      <section id="eventPanel" class="panel">
+        <div class="section-heading"><div><div class="eyebrow event-eyebrow">EVENT ANALYTICS</div><h2>Рентабельность собственного мероприятия</h2><p>Плановая выручка, затраты, лимит маркетинга и прибыль мероприятия.</p></div></div>
+        <div class="summary-grid" id="eventSummary"></div>
+        <div class="card table-card">
+          <div class="card-head"><div><h3>1. Прямые затраты</h3><p>Постоянные расходы на проведение мероприятия</p></div><span class="tag tag-event">EVENT</span></div>
+          <div class="table-wrap"><table id="eventCostsTable"><thead><tr><th>Статья расхода</th><th>Сумма, ₽</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card table-card">
+          <div class="card-head"><div><h3>2. Пакеты участия и выручка</h3><p>План продаж, стоимость участия и переменные расходы на пакет</p></div><span class="tag tag-event">EVENT</span></div>
+          <div class="table-wrap"><table id="eventPackagesTable"><thead><tr><th>Название пакета</th><th>Стоимость, ₽</th><th>План, шт.</th><th>Выручка, ₽</th><th>Переменные расходы на пакет, ₽</th><th>Маржинальность</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>3. Прогнозный расчёт</h3><p>Целевая прибыль, допустимый маркетинговый бюджет и фактический результат</p></div></div>
+          <div class="form-grid" style="padding:20px">
+            <label class="field"><span>Целевая прибыль от мероприятия, ₽</span><input id="eventTarget" type="number" min="0" step="10000"></label>
+            <label class="field"><span>Фактический бюджет на маркетинг, ₽</span><input id="eventMarketing" type="number" min="0" step="10000"></label>
+          </div>
+          <div id="eventResults" class="result-stack" style="padding:0 20px 20px"></div>
+        </div>
+      </section>
+
+      <section id="b2bPanel" class="panel">
+        <div class="section-heading"><div><div class="eyebrow event-eyebrow">EVENT ANALYTICS · B2B</div><h2>Окупаемость B2B-мероприятия</h2><p>Прогноз привлечения активных партнёров и маржинальной прибыли от их продаж.</p></div></div>
+        <div class="summary-grid" id="b2bSummary"></div>
+        <div class="card table-card">
+          <div class="card-head"><div><h3>1. Затраты на мероприятие</h3><p>Прямые расходы на организацию</p></div><span class="tag tag-event">EVENT</span></div>
+          <div class="table-wrap"><table id="b2bCostsTable"><thead><tr><th>Статья расхода</th><th>Сумма, ₽</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>2. Воронка мероприятия</h3><p>От приглашённых агентов до активных партнёров</p></div><span class="tag tag-event">EVENT</span></div>
+          <div class="form-grid" style="padding:20px">
+            <label class="field"><span>Количество агентов, план</span><input id="b2bInvited" type="number" min="0" step="1"></label>
+            <label class="field"><span>Приглашён → пришёл, %</span><input id="b2bAttend" type="number" min="0" max="100" step="0.1"></label>
+            <label class="field"><span>Пришёл → договор, %</span><input id="b2bContract" type="number" min="0" max="100" step="0.1"></label>
+            <label class="field"><span>Договор → активный ЛК, %</span><input id="b2bActive" type="number" min="0" max="100" step="0.1"></label>
+          </div>
+          <div id="b2bFunnel" class="result-stack" style="padding:0 20px 20px"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>3. Прогнозный расчёт</h3><p>Экономика привлечённых партнёров на горизонте одного года</p></div></div>
+          <div class="form-grid" style="padding:20px">
+            <label class="field"><span>Средний чек тура, ₽</span><input id="b2bCheck" type="number" min="0" step="1000"></label>
+            <label class="field"><span>Переменные расходы / себестоимость, ₽</span><input id="b2bVariable" type="number" min="0" step="1000"></label>
+            <label class="field"><span>Туров в год на одного активного агента</span><input id="b2bTours" type="number" min="0" step="0.1"></label>
+          </div>
+          <div id="b2bResults" class="result-stack" style="padding:0 20px 20px"></div>
+        </div>
       </section>
 
       <footer><span>MARKETING ANALYTICS · АЛЕКСЕЙ БУЛАТОВ</span><span>Плановая финансовая модель · <span id="footerPeriod">Ноябрь 2026</span></span></footer>

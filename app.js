@@ -65,10 +65,10 @@ if(savedState){$('#fixedCosts').value=savedState.fixedCosts ?? 300000;$('#target
 $('#reportPeriod').addEventListener('input',()=>{ $('#footerPeriod').textContent=getReportPeriod(); render(); });
 $('#footerPeriod').textContent=getReportPeriod();
 $('#fixedCosts').addEventListener('input',render);$('#targetProfit').addEventListener('input',render);
-document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));$('#unitPanel').classList.toggle('active',btn.dataset.tab==='unit');$('#ratesPanel').classList.toggle('active',btn.dataset.tab==='rates');}));
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===btn.dataset.tab+'Panel'));$('#pdfBtn').textContent=({sales:'Отчёт PDF · План продаж',unit:'Скачать PDF',rates:'Отчёт PDF · Реклама',event:'Отчёт PDF · Мероприятие',b2b:'Отчёт PDF · B2B'})[btn.dataset.tab]||'Скачать PDF';}));
 $('#resetBtn').addEventListener('click',()=>{directions=structuredClone(initialDirections).map(d=>({...d,id:crypto.randomUUID()}));$('#fixedCosts').value=300000;$('#targetProfit').value=250000;$('#reportPeriod').value=currentPeriod;$('#footerPeriod').textContent=getReportPeriod();render();toast('Демо-данные восстановлены');});
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300);}
-function pdf(){
+function pdfUnit(){
  if(!window.pdfMake){toast('Для PDF нужен доступ к библиотеке pdfmake. Проверьте интернет-соединение.');return;}
  const c=calculate();
  const navy='#303672', muted='#777b91', gold='#b2906a';
@@ -105,5 +105,103 @@ function pdf(){
  const docDefinition={pageSize:'A4',pageOrientation:'landscape',pageMargins:[28,30,28,32],content,defaultStyle:{font:'Roboto',fontSize:8,color:'#34384e'},styles:{eyebrow:{fontSize:7,bold:true,color:gold,characterSpacing:1.3,margin:[0,0,0,7]},authorLine:{fontSize:8,bold:true,color:navy},periodLine:{fontSize:8,bold:true,color:muted},title:{fontSize:21,bold:true,color:navy,margin:[0,0,0,4]},subtitle:{fontSize:9,color:muted},h2:{fontSize:11,bold:true,color:navy,margin:[0,7,0,7]},th:{fontSize:6.5,bold:true,color:'#ffffff',fillColor:navy,margin:[2,3,2,3]},td:{fontSize:6.5,color:'#34384e',margin:[2,3,2,3]},metricLabel:{fontSize:6.5,bold:true,color:muted,margin:[0,0,4,0]},metricValue:{fontSize:12,bold:true,color:navy},metricValueGreen:{fontSize:12,bold:true,color:'#16845c'},smallNote:{fontSize:7,color:muted,italics:true}},footer:(current,total)=>({columns:[{text:`MARKETING ANALYTICS  ·  АЛЕКСЕЙ БУЛАТОВ  ·  ${getReportPeriod()}`,fontSize:7,color:'#999eae'},{text:`${current} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}],margin:[28,10,28,0]})};
  window.pdfMake.createPdf(docDefinition).download(`marketing-analytics-${$('#reportPeriod').value || 'report'}.pdf`);toast('PDF сформирован');
 }
+
+// Дополнительные калькуляторы. Формулы перенесены из исходного Excel без изменения логики.
+const salesRows = [
+ {name:'Япония',check:300000,variable:270000},
+ {name:'Китай',check:200000,variable:150000},
+ {name:'Южная Корея',check:250000,variable:210000},
+ {name:'Индонезия',check:400000,variable:340000}
+];
+const eventCosts = [{name:'Аренда площадки',value:1200000},{name:'Кейтеринг',value:1250000},{name:'Спикеры',value:220000}];
+const eventPackages = [
+ {name:'Платинум',price:600000,qty:1,cost:100000},
+ {name:'Голд',price:400000,qty:5,cost:50000},
+ {name:'Сильвер',price:152000,qty:5,cost:0},
+ {name:'Платное участие',price:15000,qty:55,cost:0}
+];
+const b2bCosts = [{name:'Аренда площадки',value:200000},{name:'Кейтеринг (еда/напитки)',value:50000},{name:'Полиграфия / мерч / каталоги',value:45000}];
+const extraDefaults={salesFixed:55000,salesTarget:900000,eventTarget:900000,eventMarketing:300000,b2bInvited:60,b2bAttend:50,b2bContract:30,b2bActive:50,b2bCheck:300000,b2bVariable:270000,b2bTours:4};
+function setDefaultInputs(){
+ let savedB2B={};
+ try { savedB2B=JSON.parse(localStorage.getItem('marketing-analytics-b2b-v1')||'{}')||{}; } catch(e) {}
+ Object.entries(extraDefaults).forEach(([id,v])=>{const el=$('#'+id);if(el && !el.dataset.ready){el.value=Object.prototype.hasOwnProperty.call(savedB2B,id)?savedB2B[id]:v;el.dataset.ready='1';}});
+}
+function renderSimpleCostTable(id,items,prefix){
+ $(id+' tbody').innerHTML=items.map((x,i)=>`<tr><td><input class="name-input" data-${prefix}-name="${i}" value="${esc(x.name)}"></td><td><input type="number" min="0" step="1000" data-${prefix}-value="${i}" value="${x.value}"></td></tr>`).join('');
+}
+function calculateSales(){
+ const fixed=Math.max(0,Number($('#salesFixed').value)||0), target=Math.max(0,Number($('#salesTarget').value)||0);
+ const rows=salesRows.map(x=>({...x,mp:x.check-x.variable}));
+ const avg=rows.length?rows.reduce((s,x)=>s+x.mp,0)/rows.length:0;
+ const count=avg>0?Math.ceil((fixed+target)/avg):0, mp=count*avg, profit=mp-fixed;
+ $('#salesSummary').innerHTML=[metric('Необходимо продаж',num(count,0)+' шт.','Для достижения целевой прибыли',true),metric('Средняя МП со сделки',money(avg),'Простое среднее по направлениям'),metric('Маржинальная прибыль при плане',money(mp),'Количество продаж × средняя МП'),metric('Прибыль после постоянных расходов',money(profit),'Сравнение с целевым значением')].join('');
+ $('#salesResults').innerHTML=`<div class="result-line"><span>Необходимо продаж, шт.</span><strong>${num(count,0)}</strong></div><div class="result-line"><span>Маржинальная прибыль при плане</span><strong>${money(mp)}</strong></div><div class="result-line"><span>Прибыль после постоянных расходов</span><strong>${money(profit)}</strong></div><div class="result-line total ${avg<=0?'negative':profit>=target?'net':'negative'}"><span>Проверка целевой прибыли</span><strong>${avg<=0?'ПРОВЕРЬТЕ МАРЖУ':profit>=target?'ЦЕЛЬ ДОСТИГНУТА':'ЦЕЛЬ НЕ ДОСТИГНУТА'}</strong></div>`;
+ $('#salesTable tbody').innerHTML=rows.map((x,i)=>`<tr><td><input class="name-input" data-sales-name="${i}" value="${esc(x.name)}"></td><td><input type="number" min="0" step="1000" data-sales-check="${i}" value="${x.check}"></td><td><input type="number" min="0" step="1000" data-sales-variable="${i}" value="${x.variable}"></td><td class="calc positive">${money(x.mp)}</td></tr>`).join('');
+ $('#salesAverage').textContent='Средняя МП: '+money(avg);
+ return {fixed,target,rows,avg,count,mp,profit};
+}
+function calculateEvent(){
+ const direct=eventCosts.reduce((s,x)=>s+x.value,0);
+ const revenue=eventPackages.reduce((s,x)=>s+x.price*x.qty,0);
+ const variable=eventPackages.reduce((s,x)=>s+x.cost*x.qty,0);
+ const target=Math.max(0,Number($('#eventTarget').value)||0), marketing=Math.max(0,Number($('#eventMarketing').value)||0);
+ const limit=revenue-variable-direct-target, profit=revenue-variable-direct-marketing;
+ const ros=(direct+variable+marketing)>0?profit/(direct+variable+marketing)*100:0;
+ $('#eventSummary').innerHTML=[metric('Прогнозная выручка',money(revenue),'По плану продаж пакетов'),metric('Остаток на маркетинг',money(limit),'Лимит после целевой прибыли',true),metric('Прибыль с фактическим маркетингом',money(profit),'После прямых и переменных расходов'),metric('ROS мероприятия',num(ros)+'%','Прибыль / все расходы')].join('');
+ renderSimpleCostTable('#eventCostsTable',eventCosts,'ecost');
+ $('#eventPackagesTable tbody').innerHTML=eventPackages.map((x,i)=>{const margin=x.price?(x.price-x.cost)/x.price*100:0;return `<tr><td><input class="name-input" data-ep-name="${i}" value="${esc(x.name)}"></td><td><input type="number" min="0" step="1000" data-ep-price="${i}" value="${x.price}"></td><td><input type="number" min="0" step="1" data-ep-qty="${i}" value="${x.qty}"></td><td class="calc">${money(x.price*x.qty)}</td><td><input type="number" min="0" step="1000" data-ep-cost="${i}" value="${x.cost}"></td><td class="calc">${num(margin)}%</td></tr>`;}).join('');
+ $('#eventResults').innerHTML=`<div class="result-line"><span>Прогнозная выручка</span><strong>${money(revenue)}</strong></div><div class="result-line"><span>Постоянные (прямые) расходы</span><strong>− ${money(direct)}</strong></div><div class="result-line"><span>Переменные расходы</span><strong>− ${money(variable)}</strong></div><div class="result-line total ${limit<0?'negative':'net'}"><span>Остаток на маркетинг (лимит)</span><strong>${money(limit)}</strong></div><div class="result-line"><span>Фактический бюджет на маркетинг</span><strong>− ${money(marketing)}</strong></div><div class="result-line total ${profit<0?'negative':'net'}"><span>Прибыль от мероприятия с учётом маркетинга</span><strong>${money(profit)}</strong></div><div class="result-line"><span>ROS мероприятия</span><strong>${num(ros)}%</strong></div>`;
+ return {direct,revenue,variable,target,marketing,limit,profit,ros};
+}
+function calculateB2B(){
+ const direct=b2bCosts.reduce((s,x)=>s+x.value,0), invited=Math.max(0,Number($('#b2bInvited').value)||0);
+ const attend=Number($('#b2bAttend').value)||0, contract=Number($('#b2bContract').value)||0, active=Number($('#b2bActive').value)||0;
+ const came=invited*attend/100, contracts=came*contract/100, agents=contracts*active/100;
+ const check=Math.max(0,Number($('#b2bCheck').value)||0), variable=Math.max(0,Number($('#b2bVariable').value)||0), tours=Math.max(0,Number($('#b2bTours').value)||0);
+ const mp=check-variable, agentMP=mp*tours, totalMP=agents*agentMP, profit=totalMP-direct, romi=direct?profit/direct*100:0, cac=agents?direct/agents:0;
+ $('#b2bSummary').innerHTML=[metric('Активные агенты',num(agents,1),'Прогноз по воронке',true),metric('Общая МП за год',money(totalMP),'От всех активных агентов'),metric('Прибыль от мероприятия',money(profit),'Годовая МП минус затраты'),metric('ROMI мероприятия',num(romi)+'%','Прибыль / затраты')].join('');
+ renderSimpleCostTable('#b2bCostsTable',b2bCosts,'bcost');
+ $('#b2bFunnel').innerHTML=`<div class="result-line"><span>Приглашённые агенты</span><strong>${num(invited,0)}</strong></div><div class="result-line"><span>Пришедшие участники</span><strong>${num(came,1)}</strong></div><div class="result-line"><span>Заключённые договоры</span><strong>${num(contracts,1)}</strong></div><div class="result-line total"><span>Активные агенты</span><strong>${num(agents,1)}</strong></div>`;
+ $('#b2bResults').innerHTML=`<div class="result-line"><span>Средний чек тура</span><strong>${money(check)}</strong></div><div class="result-line"><span>Переменные расходы / себестоимость</span><strong>− ${money(variable)}</strong></div><div class="result-line"><span>МП с одного тура</span><strong>${money(mp)}</strong></div><div class="result-line"><span>Туров в год на одного активного агента</span><strong>${num(tours,1)}</strong></div><div class="result-line"><span>МП с одного активного агента за год</span><strong>${money(agentMP)}</strong></div><div class="result-line"><span>Общая МП от всех активных агентов за год</span><strong>${money(totalMP)}</strong></div><div class="result-line"><span>Затраты на мероприятие</span><strong>− ${money(direct)}</strong></div><div class="result-line total ${profit<0?'negative':'net'}"><span>Прибыль от мероприятия</span><strong>${money(profit)}</strong></div><div class="result-line"><span>ROMI мероприятия</span><strong>${num(romi)}%</strong></div><div class="result-line"><span>CAC активного агента</span><strong>${money(cac)}</strong></div><div class="result-line total ${profit>0?'net':'negative'}"><span>Статус мероприятия</span><strong>${profit>0?'ОКУПАЕТСЯ':'УБЫТОЧНО'}</strong></div>`;
+ return {direct,invited,attend,contract,active,came,contracts,agents,check,variable,tours,mp,agentMP,totalMP,profit,romi,cac};
+}
+function renderExtras(){
+ setDefaultInputs();
+ const s=calculateSales(),e=calculateEvent(),b=calculateB2B();
+}
+$('#salesPanel').addEventListener('change',e=>{if(e.target.matches('input')){const i=Number(e.target.dataset.salesName??e.target.dataset.salesCheck??e.target.dataset.salesVariable);if(Number.isInteger(i)&&salesRows[i]){if(e.target.dataset.salesName!==undefined)salesRows[i].name=e.target.value;if(e.target.dataset.salesCheck!==undefined)salesRows[i].check=Number(e.target.value)||0;if(e.target.dataset.salesVariable!==undefined)salesRows[i].variable=Number(e.target.value)||0;}calculateSales();}});
+$('#salesFixed').addEventListener('input',calculateSales);$('#salesTarget').addEventListener('input',calculateSales);
+function updateArrayFromInput(e,items,prefix,fields){
+ const el=e.target;for(const [key,field] of Object.entries(fields)){const attr=`data-${prefix}-${key}`;if(el.hasAttribute(attr)){const i=Number(el.getAttribute(attr));if(items[i])items[i][field]=key==='name'?el.value:(Number(el.value)||0);return true;}}return false;
+}
+$('#eventPanel').addEventListener('change',e=>{if(updateArrayFromInput(e,eventCosts,'ecost',{name:'name',value:'value'})||updateArrayFromInput(e,eventPackages,'ep',{name:'name',price:'price',qty:'qty',cost:'cost'}))calculateEvent();});
+$('#eventTarget').addEventListener('input',calculateEvent);$('#eventMarketing').addEventListener('input',calculateEvent);
+$('#b2bPanel').addEventListener('change',e=>{if(updateArrayFromInput(e,b2bCosts,'bcost',{name:'name',value:'value'}))calculateB2B();});
+['b2bInvited','b2bAttend','b2bContract','b2bActive','b2bCheck','b2bVariable','b2bTours'].forEach(id=>$('#'+id).addEventListener('input',()=>{
+  try { const state=Object.fromEntries(['b2bInvited','b2bAttend','b2bContract','b2bActive','b2bCheck','b2bVariable','b2bTours'].map(key=>[key,Number($('#'+key).value)||0])); localStorage.setItem('marketing-analytics-b2b-v1',JSON.stringify(state)); } catch(e) {}
+  calculateB2B();
+}));
+function reportBase(title,subtitle,rows){
+ const p=getReportPeriod();
+ const body=rows.map(r=>[{text:r[0],style:'td'},{text:String(r[1]),style:'td'}]);
+ const doc={pageSize:'A4',pageMargins:[36,40,36,42],content:[{text:'MARKETING ANALYTICS',style:'eyebrow'},{text:p,alignment:'right',style:'period'},{text:title,style:'title'},{text:subtitle,style:'sub'},{table:{headerRows:0,widths:['*','auto'],body},layout:{hLineColor:'#e6e8f0',vLineColor:'#e6e8f0',paddingLeft:8,paddingRight:8,paddingTop:7,paddingBottom:7}}],defaultStyle:{font:'Roboto',fontSize:10,color:'#34384e'},styles:{eyebrow:{fontSize:8,bold:true,color:'#b2906a',characterSpacing:1.2},period:{fontSize:9,color:'#777b91',margin:[0,0,0,12]},title:{fontSize:22,bold:true,color:'#303672',margin:[0,0,0,6]},sub:{fontSize:10,color:'#777b91',margin:[0,0,0,20]},td:{fontSize:9,margin:[3,4,3,4]}},footer:(cur,total)=>({columns:[{text:`MARKETING ANALYTICS · АЛЕКСЕЙ БУЛАТОВ · ${p}`,fontSize:7,color:'#999eae'},{text:`${cur} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}],margin:[36,12,36,0]})};
+ pdfMake.createPdf(doc).download(`marketing-analytics-${title.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-')}-${$('#reportPeriod').value||'report'}.pdf`);
+}
+function pdfExtra(tab){
+ if(!window.pdfMake){toast('Для PDF нужен доступ к библиотеке.');return;}
+ if(tab==='sales'){const x=calculateSales();reportBase('План продаж для достижения целевой прибыли','Расчёт необходимого количества продаж по средней маржинальной прибыли',[
+ ['Отчётный период',getReportPeriod()],['Постоянные расходы',money(x.fixed)],['Целевая прибыль',money(x.target)],['Средняя МП со сделки',money(x.avg)],...x.rows.map(r=>[r.name,`Чек ${money(r.check)} · Переменные ${money(r.variable)} · МП ${money(r.mp)}`]),['Необходимо продаж, шт.',num(x.count,0)],['Маржинальная прибыль при плане',money(x.mp)],['Прибыль после постоянных расходов',money(x.profit)],['Проверка целевой прибыли',x.avg<=0?'ПРОВЕРЬТЕ МАРЖУ':x.profit>=x.target?'ЦЕЛЬ ДОСТИГНУТА':'ЦЕЛЬ НЕ ДОСТИГНУТА']]);}
+ if(tab==='event'){const x=calculateEvent();reportBase('Рентабельность собственного мероприятия','Выручка, прямые и переменные расходы, бюджет на маркетинг и прибыль',[
+ ['Отчётный период',getReportPeriod()],...eventCosts.map(r=>[r.name,money(r.value)]),...eventPackages.map(r=>[r.name,`${num(r.qty,0)} шт. × ${money(r.price)} · выручка ${money(r.price*r.qty)} · переменные ${money(r.cost*r.qty)}`]),['Прогнозная выручка',money(x.revenue)],['Постоянные прямые расходы',money(x.direct)],['Переменные расходы',money(x.variable)],['Целевая прибыль',money(x.target)],['Остаток на маркетинг (лимит)',money(x.limit)],['Фактический бюджет на маркетинг',money(x.marketing)],['Прибыль с учётом маркетинга',money(x.profit)],['ROS мероприятия',num(x.ros)+'%']]);}
+ if(tab==='b2b'){const x=calculateB2B();reportBase('Окупаемость B2B-мероприятия','Прогноз привлечения активных агентов и годовой маржинальной прибыли',[
+ ['Отчётный период',getReportPeriod()],...b2bCosts.map(r=>[r.name,money(r.value)]),['Приглашённые агенты',num(x.invited,0)],['Пришедшие участники',num(x.came,1)],['Заключённые договоры',num(x.contracts,1)],['Активные агенты',num(x.agents,1)],['Конверсии',`${num(x.attend)}% / ${num(x.contract)}% / ${num(x.active)}%`],['Средний чек тура',money(x.check)],['Переменные расходы',money(x.variable)],['МП с одного тура',money(x.mp)],['Туров в год на агента',num(x.tours,1)],['Общая МП за год',money(x.totalMP)],['Затраты на мероприятие',money(x.direct)],['Прибыль от мероприятия',money(x.profit)],['ROMI мероприятия',num(x.romi)+'%'],['CAC активного агента',money(x.cac)],['Статус',x.profit>0?'ОКУПАЕТСЯ':'УБЫТОЧНО']]);}
+}
+function pdf(){
+ const active=document.querySelector('.tab.active')?.dataset.tab||'unit';
+ if(active==='unit'||active==='rates')pdfUnit();else pdfExtra(active);
+}
+
 $('#pdfBtn').addEventListener('click',pdf);
 render();
+renderExtras();
