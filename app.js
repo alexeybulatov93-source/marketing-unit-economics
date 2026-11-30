@@ -196,37 +196,54 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-array-remo
 }));
 function reportBase(title,subtitle,rows){
  const p=getReportPeriod();
- const body=rows.map(r=>[{text:String(r[0]),style:'td'},{text:String(r[1]),style:'td'}]);
- const doc={
-  pageSize:'A4',pageMargins:[36,40,36,42],
-  content:[
-   {text:'MARKETING ANALYTICS',style:'eyebrow'},
-   {text:p,alignment:'right',style:'period'},
-   {text:title,style:'title'},
-   {text:subtitle,style:'sub'},
-   {table:{headerRows:0,widths:['*','auto'],body},layout:{hLineColor:'#e6e8f0',vLineColor:'#e6e8f0',paddingLeft:8,paddingRight:8,paddingTop:7,paddingBottom:7}}
-  ],
-  defaultStyle:{font:'Roboto',fontSize:10,color:'#34384e'},
-  styles:{
-   eyebrow:{fontSize:8,bold:true,color:'#b2906a',characterSpacing:1.2},
-   period:{fontSize:9,color:'#777b91',margin:[0,0,0,12]},
-   title:{fontSize:22,bold:true,color:'#303672',margin:[0,0,0,6]},
-   sub:{fontSize:10,color:'#777b91',margin:[0,0,0,20]},
-   td:{fontSize:9,margin:[3,4,3,4]}
-  },
-  footer:(cur,total)=>({columns:[
-   {text:`MARKETING ANALYTICS · АЛЕКСЕЙ БУЛАТОВ · ${p}`,fontSize:7,color:'#999eae'},
-   {text:`${cur} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}
-  ],margin:[36,12,36,0]})
- };
- const filename=`marketing-analytics-${title.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-')}-${$('#reportPeriod').value||'report'}.pdf`;
  if(!window.pdfMake || typeof window.pdfMake.createPdf!=='function'){
   toast('Не удалось загрузить библиотеку PDF. Обновите страницу и попробуйте ещё раз.');
   return;
  }
- // Тот же способ, который уже работает в отчётах калькуляторов 02 и 2.1.
- window.pdfMake.createPdf(doc).download(filename);
- toast('PDF сформирован');
+ const tableBody=[
+  [{text:'Показатель',style:'th'},{text:'Значение',style:'th'}],
+  ...rows.map(r=>[
+   {text:String(r[0] ?? ''),style:'td'},
+   {text:String(r[1] ?? ''),style:'td'}
+  ])
+ ];
+ const docDefinition={
+  pageSize:'A4',
+  pageOrientation:'portrait',
+  pageMargins:[36,36,36,42],
+  content:[
+   {text:'MARKETING ANALYTICS  /  ОТЧЁТ',style:'eyebrow'},
+   {text:p,style:'periodLine',alignment:'right',margin:[0,0,0,8]},
+   {stack:[{text:title,style:'title'},{text:subtitle,style:'subtitle'}],margin:[0,0,0,14]},
+   {table:{headerRows:1,widths:['*','auto'],body:tableBody},layout:{
+    hLineColor:'#e6e8f0',vLineColor:'#e6e8f0',
+    fillColor:(i)=>i===0?'#303672':(i%2===0?'#f7f8fb':null)
+   },margin:[0,0,0,12]}
+  ],
+  defaultStyle:{font:'Roboto',fontSize:9,color:'#34384e'},
+  styles:{
+   eyebrow:{fontSize:7,bold:true,color:'#b2906a',characterSpacing:1.3,margin:[0,0,0,7]},
+   periodLine:{fontSize:8,bold:true,color:'#777b91'},
+   title:{fontSize:19,bold:true,color:'#303672',margin:[0,0,0,4]},
+   subtitle:{fontSize:9,color:'#777b91'},
+   th:{fontSize:8,bold:true,color:'#ffffff',margin:[5,7,5,7]},
+   td:{fontSize:8,color:'#34384e',margin:[5,7,5,7]}
+  },
+  footer:(current,total)=>({columns:[
+   {text:`MARKETING ANALYTICS  ·  АЛЕКСЕЙ БУЛАТОВ  ·  ${p}`,fontSize:7,color:'#999eae'},
+   {text:`${current} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}
+  ],margin:[36,10,36,0]})
+ };
+ const slug=title.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-').replace(/^-|-$/g,'');
+ const filename=`marketing-analytics-${slug}-${$('#reportPeriod').value||'report'}.pdf`;
+ try{
+  // Используем тот же pdfMake createPdf(...).download(...) что и в отчётах №2 и №2.1.
+  window.pdfMake.createPdf(docDefinition).download(filename);
+  toast('PDF отправлен в загрузки браузера');
+ }catch(err){
+  console.error('PDF extra report error:',err);
+  toast('Не удалось сформировать PDF. Проверьте консоль браузера.');
+ }
 }
 
 function pdfExtra(tab){
