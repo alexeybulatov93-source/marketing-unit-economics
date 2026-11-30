@@ -194,57 +194,41 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-array-remo
   try { const state=Object.fromEntries(['b2bInvited','b2bAttend','b2bContract','b2bActive','b2bCheck','b2bVariable','b2bTours'].map(key=>[key,Number($('#'+key).value)||0])); localStorage.setItem('marketing-analytics-b2b-v1',JSON.stringify(state)); } catch(e) {}
   calculateB2B();
 }));
-function printReportFallback(title,subtitle,rows){
- const body=rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('');
- const frame=document.createElement('iframe');
- frame.setAttribute('title',`Отчёт: ${title}`);
- frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:999999;';
- const html=`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
- @page{size:A4;margin:18mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#34384e;margin:0}
- .brand{font-size:9px;font-weight:bold;letter-spacing:1.5px;color:#b2906a;margin-bottom:12px}
- .period{text-align:right;color:#777b91;font-size:10px;margin-bottom:14px}
- h1{font-size:24px;color:#303672;margin:0 0 7px}p{font-size:12px;color:#777b91;margin:0 0 22px}
- table{width:100%;border-collapse:collapse}td{padding:9px 10px;border-bottom:1px solid #e6e8f0;vertical-align:top}
- td:first-child{width:44%;color:#666d82}td:last-child{font-weight:bold;text-align:right}
- footer{position:fixed;bottom:0;left:0;right:0;border-top:1px solid #e6e8f0;padding-top:8px;color:#999eae;font-size:9px}
- </style></head><body><div class="brand">MARKETING ANALYTICS</div><div class="period">${esc(getReportPeriod())}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p><table>${body}</table><footer>MARKETING ANALYTICS · АЛЕКСЕЙ БУЛАТОВ · ${esc(getReportPeriod())}</footer></body></html>`;
- frame.srcdoc=html;
- document.body.appendChild(frame);
- const runPrint=()=>{
-   try{
-     frame.contentWindow.focus();
-     frame.contentWindow.onafterprint=()=>frame.remove();
-     frame.contentWindow.print();
-     toast('Отчёт подготовлен. В окне печати выберите «Сохранить как PDF».');
-   }catch(err){console.error('Print fallback error:',err);frame.remove();toast('Не удалось открыть печать отчёта. Разрешите печать для сайта и повторите попытку.');}
- };
- frame.addEventListener('load',runPrint,{once:true});
-}
 function reportBase(title,subtitle,rows){
  const p=getReportPeriod();
- const fallback=()=>printReportFallback(title,subtitle,rows);
- if(!window.pdfMake || typeof window.pdfMake.createPdf!=='function'){
-   fallback();
-   return;
- }
- const body=rows.map(r=>[{text:r[0],style:'td'},{text:String(r[1]),style:'td'}]);
- const doc={pageSize:'A4',pageMargins:[36,40,36,42],content:[{text:'MARKETING ANALYTICS',style:'eyebrow'},{text:p,alignment:'right',style:'period'},{text:title,style:'title'},{text:subtitle,style:'sub'},{table:{headerRows:0,widths:['*','auto'],body},layout:{hLineColor:'#e6e8f0',vLineColor:'#e6e8f0',paddingLeft:8,paddingRight:8,paddingTop:7,paddingBottom:7}}],defaultStyle:{font:'Roboto',fontSize:10,color:'#34384e'},styles:{eyebrow:{fontSize:8,bold:true,color:'#b2906a',characterSpacing:1.2},period:{fontSize:9,color:'#777b91',margin:[0,0,0,12]},title:{fontSize:22,bold:true,color:'#303672',margin:[0,0,0,6]},sub:{fontSize:10,color:'#777b91',margin:[0,0,0,20]},td:{fontSize:9,margin:[3,4,3,4]}},footer:(cur,total)=>({columns:[{text:`MARKETING ANALYTICS · АЛЕКСЕЙ БУЛАТОВ · ${p}`,fontSize:7,color:'#999eae'},{text:`${cur} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}],margin:[36,12,36,0]})};
+ const body=rows.map(r=>[{text:String(r[0]),style:'td'},{text:String(r[1]),style:'td'}]);
+ const doc={
+  pageSize:'A4',pageMargins:[36,40,36,42],
+  content:[
+   {text:'MARKETING ANALYTICS',style:'eyebrow'},
+   {text:p,alignment:'right',style:'period'},
+   {text:title,style:'title'},
+   {text:subtitle,style:'sub'},
+   {table:{headerRows:0,widths:['*','auto'],body},layout:{hLineColor:'#e6e8f0',vLineColor:'#e6e8f0',paddingLeft:8,paddingRight:8,paddingTop:7,paddingBottom:7}}
+  ],
+  defaultStyle:{font:'Roboto',fontSize:10,color:'#34384e'},
+  styles:{
+   eyebrow:{fontSize:8,bold:true,color:'#b2906a',characterSpacing:1.2},
+   period:{fontSize:9,color:'#777b91',margin:[0,0,0,12]},
+   title:{fontSize:22,bold:true,color:'#303672',margin:[0,0,0,6]},
+   sub:{fontSize:10,color:'#777b91',margin:[0,0,0,20]},
+   td:{fontSize:9,margin:[3,4,3,4]}
+  },
+  footer:(cur,total)=>({columns:[
+   {text:`MARKETING ANALYTICS · АЛЕКСЕЙ БУЛАТОВ · ${p}`,fontSize:7,color:'#999eae'},
+   {text:`${cur} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}
+  ],margin:[36,12,36,0]})
+ };
  const filename=`marketing-analytics-${title.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-')}-${$('#reportPeriod').value||'report'}.pdf`;
- try{
-   const pdfDoc=window.pdfMake.createPdf(doc);
-   if(typeof pdfDoc.getBlob==='function'){
-     pdfDoc.getBlob(blob=>{
-       if(!blob || !blob.size){fallback();return;}
-       const url=URL.createObjectURL(blob),a=document.createElement('a');
-       a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
-       setTimeout(()=>URL.revokeObjectURL(url),30000);
-       toast('PDF сформирован и загружен.');
-     });
-   }else if(typeof pdfDoc.download==='function'){
-     pdfDoc.download(filename,()=>toast('PDF сформирован и загружен.'));
-   }else fallback();
- }catch(err){console.error('PDFMake generation error, using print fallback:',err);fallback();}
+ if(!window.pdfMake || typeof window.pdfMake.createPdf!=='function'){
+  toast('Не удалось загрузить библиотеку PDF. Обновите страницу и попробуйте ещё раз.');
+  return;
+ }
+ // Тот же способ, который уже работает в отчётах калькуляторов 02 и 2.1.
+ window.pdfMake.createPdf(doc).download(filename);
+ toast('PDF сформирован');
 }
+
 function pdfExtra(tab){
  if(tab==='sales'){const x=calculateSales();reportBase('План продаж для достижения целевой прибыли','Расчёт необходимого количества продаж по средней маржинальной прибыли',[
  ['Отчётный период',getReportPeriod()],['Постоянные расходы',money(x.fixed)],['Целевая прибыль',money(x.target)],['Средняя МП со сделки',money(x.avg)],...x.rows.map(r=>[r.name,`Чек ${money(r.check)} · Переменные ${money(r.variable)} · МП ${money(r.mp)}`]),['Необходимо продаж, шт.',num(x.count,0)],['Маржинальная прибыль при плане',money(x.mp)],['Прибыль после постоянных расходов',money(x.profit)],['Проверка целевой прибыли',x.avg<=0?'ПРОВЕРЬТЕ МАРЖУ':x.profit>=x.target?'ЦЕЛЬ ДОСТИГНУТА':'ЦЕЛЬ НЕ ДОСТИГНУТА']]);}
