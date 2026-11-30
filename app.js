@@ -200,46 +200,62 @@ function reportBase(title,subtitle,rows){
   toast('Не удалось загрузить библиотеку PDF. Обновите страницу и попробуйте ещё раз.');
   return;
  }
- const tableBody=[
-  [{text:'Показатель',style:'th'},{text:'Значение',style:'th'}],
-  ...rows.map(r=>[
-   {text:String(r[0] ?? ''),style:'td'},
-   {text:String(r[1] ?? ''),style:'td'}
-  ])
- ];
- const docDefinition={
-  pageSize:'A4',
-  pageOrientation:'portrait',
-  pageMargins:[36,36,36,42],
-  content:[
-   {text:'MARKETING ANALYTICS  /  ОТЧЁТ',style:'eyebrow'},
-   {text:p,style:'periodLine',alignment:'right',margin:[0,0,0,8]},
-   {stack:[{text:title,style:'title'},{text:subtitle,style:'subtitle'}],margin:[0,0,0,14]},
-   {table:{headerRows:1,widths:['*','auto'],body:tableBody},layout:{
-    hLineColor:'#e6e8f0',vLineColor:'#e6e8f0',
-    fillColor:(i)=>i===0?'#303672':(i%2===0?'#f7f8fb':null)
-   },margin:[0,0,0,12]}
-  ],
-  defaultStyle:{font:'Roboto',fontSize:9,color:'#34384e'},
-  styles:{
-   eyebrow:{fontSize:7,bold:true,color:'#b2906a',characterSpacing:1.3,margin:[0,0,0,7]},
-   periodLine:{fontSize:8,bold:true,color:'#777b91'},
-   title:{fontSize:19,bold:true,color:'#303672',margin:[0,0,0,4]},
-   subtitle:{fontSize:9,color:'#777b91'},
-   th:{fontSize:8,bold:true,color:'#ffffff',margin:[5,7,5,7]},
-   td:{fontSize:8,color:'#34384e',margin:[5,7,5,7]}
-  },
-  footer:(current,total)=>({columns:[
-   {text:`MARKETING ANALYTICS  ·  АЛЕКСЕЙ БУЛАТОВ  ·  ${p}`,fontSize:7,color:'#999eae'},
-   {text:`${current} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}
-  ],margin:[36,10,36,0]})
- };
- const slug=title.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-').replace(/^-|-$/g,'');
- const filename=`marketing-analytics-${slug}-${$('#reportPeriod').value||'report'}.pdf`;
  try{
-  // Используем тот же pdfMake createPdf(...).download(...) что и в отчётах №2 и №2.1.
-  window.pdfMake.createPdf(docDefinition).download(filename);
-  toast('PDF отправлен в загрузки браузера');
+  const tableBody=[
+   [{text:'Показатель',style:'th'},{text:'Значение',style:'th'}],
+   ...(Array.isArray(rows)?rows:[]).map(r=>[
+    {text:String(r?.[0] ?? ''),style:'td'},
+    {text:String(r?.[1] ?? ''),style:'td'}
+   ])
+  ];
+  const docDefinition={
+   pageSize:'A4',
+   pageOrientation:'portrait',
+   pageMargins:[36,36,36,42],
+   content:[
+    {text:'MARKETING ANALYTICS  /  ОТЧЁТ',style:'eyebrow'},
+    {text:p,style:'periodLine',alignment:'right',margin:[0,0,0,8]},
+    {stack:[{text:title,style:'title'},{text:subtitle,style:'subtitle'}],margin:[0,0,0,14]},
+    {table:{headerRows:1,widths:[145,'*'],body:tableBody},layout:{
+     hLineColor:'#e6e8f0',vLineColor:'#e6e8f0',
+     fillColor:(i)=>i===0?'#303672':(i%2===0?'#f7f8fb':null)
+    },margin:[0,0,0,12]}
+   ],
+   defaultStyle:{font:'Roboto',fontSize:9,color:'#34384e'},
+   styles:{
+    eyebrow:{fontSize:7,bold:true,color:'#b2906a',characterSpacing:1.3,margin:[0,0,0,7]},
+    periodLine:{fontSize:8,bold:true,color:'#777b91'},
+    title:{fontSize:19,bold:true,color:'#303672',margin:[0,0,0,4]},
+    subtitle:{fontSize:9,color:'#777b91'},
+    th:{fontSize:8,bold:true,color:'#ffffff',fillColor:'#303672',margin:[5,7,5,7]},
+    td:{fontSize:8,color:'#34384e',margin:[5,7,5,7]}
+   },
+   footer:(current,total)=>({columns:[
+    {text:`MARKETING ANALYTICS  ·  АЛЕКСЕЙ БУЛАТОВ  ·  ${p}`,fontSize:7,color:'#999eae'},
+    {text:`${current} / ${total}`,alignment:'right',fontSize:7,color:'#999eae'}
+   ],margin:[36,10,36,0]})
+  };
+  const slug=title.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-').replace(/^-|-$/g,'');
+  const filename=`marketing-analytics-${slug}-${$('#reportPeriod').value||'report'}.pdf`;
+  // Формируем Blob отдельно: это позволяет отличить реальное создание PDF от простого вызова download().
+  window.pdfMake.createPdf(docDefinition).getBlob((blob)=>{
+   try{
+    if(!blob || !blob.size) throw new Error('PDFMake вернул пустой файл');
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=filename;
+    link.style.display='none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    toast('PDF подготовлен и отправлен в загрузки браузера');
+   }catch(err){
+    console.error('PDF download error:',err);
+    toast('PDF сформирован, но браузер не начал скачивание. Проверьте разрешение загрузок.');
+   }
+  });
  }catch(err){
   console.error('PDF extra report error:',err);
   toast('Не удалось сформировать PDF. Проверьте консоль браузера.');
